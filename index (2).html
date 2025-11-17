@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>VitClinic - Full PHP/SQL Stack</title>
-    <!-- Load Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         /* Custom styles for a cleaner look */
@@ -13,14 +12,15 @@
             font-family: 'Inter', sans-serif;
             background-color: #f4f6f9;
         }
+        /* Monokai-like dark block for code display */
         .php-block {
-            background-color: #272822; /* Monokai-like dark background */
+            background-color: #272822; 
             color: #f8f8f2;
             padding: 1.5rem;
             border-radius: 0.75rem;
             overflow-x: auto;
             font-family: monospace;
-            white-space: pre-wrap;
+            white-space: pre-wrap; /* Allows the content to wrap, improving display */
             word-wrap: break-word;
             line-height: 1.4;
             font-size: 0.85rem;
@@ -39,7 +39,6 @@
                 This block displays the complete set of files required for the CRUD (Create, Read, Update, Delete) application.
             </p>
             
-            <!-- 1. Database Creation (MySQL) -->
             <h2 class="text-2xl font-bold text-gray-800 mt-8 mb-4">1️⃣ Database Creation (MySQL)</h2>
             <pre class="php-block">
 CREATE DATABASE vitclinic;
@@ -56,7 +55,6 @@ CREATE TABLE `patients` (
 );
             </pre>
 
-            <!-- 2. config.php (Database Connection) -->
             <h2 class="text-2xl font-bold text-gray-800 mt-8 mb-4">2️⃣ config.php (Database Connection)</h2>
             <pre class="php-block">
 &lt;?php
@@ -73,11 +71,11 @@ if ($conn->connect_error) {
 ?&gt;
             </pre>
 
-            <!-- 3. index.php (View & List Patients) -->
             <h2 class="text-2xl font-bold text-gray-800 mt-8 mb-4">3️⃣ index.php (View & List Patients)</h2>
             <pre class="php-block">
 &lt;?php
 include 'config.php';
+// Use prepared statement in production for security!
 $result = $conn-&gt;query("SELECT * FROM patients ORDER BY id DESC");
 ?&gt;
 &lt;!DOCTYPE html&gt;
@@ -124,21 +122,21 @@ $result = $conn-&gt;query("SELECT * FROM patients ORDER BY id DESC");
 &lt;/html&gt;
             </pre>
 
-            <!-- 4. add.php (Add Patient) -->
             <h2 class="text-2xl font-bold text-gray-800 mt-8 mb-4">4️⃣ add.php (Add Patient)</h2>
             <pre class="php-block">
 &lt;?php
 include 'config.php';
 
 if(isset($_POST['submit'])){
-    // NOTE: In a real app, use prepared statements to prevent SQL injection!
-    $name = $_POST['name'];
-    $species = $_POST['species'];
-    $breed = $_POST['breed'];
-    $owner = $_POST['owner'];
+    // NOTE: For security, you MUST use prepared statements (mysqli_stmt_prepare/execute) to prevent SQL injection!
+    $name = $conn-&gt;real_escape_string($_POST['name']); // Minimal sanitation
+    $species = $conn-&gt;real_escape_string($_POST['species']);
+    $breed = $conn-&gt;real_escape_string($_POST['breed']);
+    $owner = $conn-&gt;real_escape_string($_POST['owner']);
 
     $conn-&gt;query("INSERT INTO patients (name,species,breed,owner) VALUES('$name','$species','$breed','$owner')");
     header("Location: index.php");
+    exit; // Always call exit after a header redirect
 }
 ?&gt;
 &lt;!DOCTYPE html&gt;
@@ -161,25 +159,38 @@ if(isset($_POST['submit'])){
 &lt;/html&gt;
             </pre>
 
-            <!-- 5. edit.php (Edit Patient) -->
             <h2 class="text-2xl font-bold text-gray-800 mt-8 mb-4">5️⃣ edit.php (Edit Patient)</h2>
             <pre class="php-block">
 &lt;?php
 include 'config.php';
 
-$id = $_GET['id'];
+// Check if 'id' is set and is numeric
+if (!isset($_GET['id']) || !is_numeric($_GET['id'])) {
+    header("Location: index.php");
+    exit;
+}
+
+$id = (int)$_GET['id'];
 $result = $conn-&gt;query("SELECT * FROM patients WHERE id=$id");
 $row = $result-&gt;fetch_assoc();
 
+// Check if patient was found
+if (!$row) {
+    echo "&lt;h2&gt;Patient not found.&lt;/h2&gt;";
+    exit;
+}
+
+
 if(isset($_POST['submit'])){
-    // NOTE: In a real app, use prepared statements to prevent SQL injection!
-    $name = $_POST['name'];
-    $species = $_POST['species'];
-    $breed = $_POST['breed'];
-    $owner = $_POST['owner'];
+    // NOTE: For security, you MUST use prepared statements (mysqli_stmt_prepare/execute) to prevent SQL injection!
+    $name = $conn-&gt;real_escape_string($_POST['name']);
+    $species = $conn-&gt;real_escape_string($_POST['species']);
+    $breed = $conn-&gt;real_escape_string($_POST['breed']);
+    $owner = $conn-&gt;real_escape_string($_POST['owner']);
 
     $conn-&gt;query("UPDATE patients SET name='$name', species='$species', breed='$breed', owner='$owner' WHERE id=$id");
     header("Location: index.php");
+    exit;
 }
 ?&gt;
 &lt;!DOCTYPE html&gt;
@@ -202,22 +213,24 @@ if(isset($_POST['submit'])){
 &lt;/html&gt;
             </pre>
 
-            <!-- 6. delete.php (Delete Patient) -->
             <h2 class="text-2xl font-bold text-gray-800 mt-8 mb-4">6️⃣ delete.php (Delete Patient)</h2>
             <pre class="php-block">
 &lt;?php
 include 'config.php';
 
-$id = $_GET['id'];
-$conn-&gt;query("DELETE FROM patients WHERE id=$id");
-header("Location: index.php");
+// Always check 'id' and cast to int for security, even for simple deletion
+if (isset($_GET['id']) &amp;&amp; is_numeric($_GET['id'])) {
+    $id = (int)$_GET['id'];
+    $conn-&gt;query("DELETE FROM patients WHERE id=$id");
+}
 
-// NOTE: This file should have error handling and validation in a production environment.
+header("Location: index.php");
+exit;
 ?&gt;
             </pre>
 
             <p class="text-sm text-gray-500 mt-8 text-center">
-                *This HTML page is for demonstration. The PHP and SQL code blocks above are displayed as static text and require a running web server (like Apache) and MySQL database to function.*
+                *This HTML page is for demonstration. The PHP and SQL code blocks above are displayed as static text and require a running web server (like Apache/Nginx) and MySQL database to function.*
             </p>
         </div>
     </div>
